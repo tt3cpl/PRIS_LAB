@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Review Analytics{% endblock %}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/htmx.org@1.9.10"></script>
+    <script src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+</head>
+<body class="bg-gray-50">
+    <nav class="bg-white shadow-sm border-b">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <a href="/" class="text-xl font-bold text-gray-900 hover:text-blue-600 transition-colors">
+                        Review Analytics
+                    </a>
+                </div>
+                <div class="flex items-center space-x-6">
+                    <a href="/products" class="text-gray-600 hover:text-gray-900">Продукты</a>
+                    <a href="/analytics" class="text-gray-600 hover:text-gray-900">Аналитика</a>
+                    {% if current_user %}
+                        <a href="/profile" class="text-gray-600 hover:text-gray-900">Профиль</a>
+                        <a href="/logout" class="text-gray-600 hover:text-gray-900" onclick="logout(); return false;">Выход</a>
+                    {% else %}
+                        <a href="/login" class="text-gray-600 hover:text-gray-900">Вход</a>
+                        <a href="/register" class="text-gray-600 hover:text-gray-900">Регистрация</a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="max-w-7xl mx-auto py-6 sm:px-6 lg:px-8">
+        {% block content %}{% endblock %}
+    </main>
+
+    <script>
+        // Store auth token
+        let authToken = localStorage.getItem('authToken');
+        
+        // API helper
+        async function apiCall(url, options = {}) {
+            const defaultOptions = {
+                headers: {
+                    'Content-Type': 'application/json',
+                    ...(authToken && { 'Authorization': `Bearer ${authToken}` })
+                }
+            };
+            
+            const response = await fetch(url, { ...defaultOptions, ...options });
+            
+            if (response.status === 401) {
+                localStorage.removeItem('authToken');
+                window.location.href = '/login';
+                return;
+            }
+            
+            return response;
+        }
+        
+        // Login function
+        async function login(email, password) {
+            const formData = new FormData();
+            formData.append('username', email);
+            formData.append('password', password);
+            
+            const response = await fetch('/api/v1/auth/login', {
+                method: 'POST',
+                body: formData
+            });
+            
+            if (response.ok) {
+                const data = await response.json();
+                localStorage.setItem('authToken', data.access_token);
+                window.location.href = '/';
+            }
+            
+            return response;
+        }
+        
+        // Logout function
+        function logout() {
+            localStorage.removeItem('authToken');
+            window.location.href = '/';
+        }
+        
+        // Check auth status and update UI
+        function checkAuthStatus() {
+            const token = localStorage.getItem('authToken');
+            const loginLink = document.querySelector('a[href="/login"]');
+            const registerLink = document.querySelector('a[href="/register"]');
+            const profileLink = document.querySelector('a[href="/profile"]');
+            const logoutLink = document.querySelector('a[onclick="logout()"]');
+            
+            if (token) {
+                // User is logged in
+                if (loginLink) loginLink.style.display = 'none';
+                if (registerLink) registerLink.style.display = 'none';
+                if (profileLink) profileLink.style.display = 'block';
+                if (logoutLink) logoutLink.style.display = 'block';
+            } else {
+                // User is not logged in
+                if (loginLink) loginLink.style.display = 'block';
+                if (registerLink) registerLink.style.display = 'block';
+                if (profileLink) profileLink.style.display = 'none';
+                if (logoutLink) logoutLink.style.display = 'none';
+            }
+        }
+        
+        // Check auth status on page load
+        document.addEventListener('DOMContentLoaded', checkAuthStatus);
+    </script>
+</body>
+</html>

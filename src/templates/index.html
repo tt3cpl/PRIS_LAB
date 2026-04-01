@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+
+{% block title %}Главная - Review Analytics{% endblock %}
+
+{% block content %}
+<div x-data="{
+    products: [],
+    loading: true,
+    async init() {
+        this.loading = true;
+        const response = await apiCall('/api/v1/products/');
+        if (response.ok) {
+            this.products = await response.json();
+        }
+        this.loading = false;
+    }
+}" class="space-y-6">
+    <div class="text-center">
+        <h2 class="text-3xl font-bold text-gray-900">Review Analytics MVP</h2>
+        <p class="mt-2 text-gray-600">Система анализа отзывов на продукты</p>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <template x-if="loading">
+            <div class="col-span-full text-center py-8">
+                <div class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+                <p class="mt-2 text-gray-600">Загрузка...</p>
+            </div>
+        </template>
+        
+        <template x-for="product in products" :key="product.id">
+            <div class="bg-white rounded-lg shadow p-6">
+                <h3 class="text-lg font-semibold text-gray-900" x-text="product.name"></h3>
+                <p class="text-gray-600 text-sm mt-1" x-text="product.description"></p>
+                
+                <div class="mt-4 flex items-center justify-between">
+                    <div class="flex items-center">
+                        <div class="flex text-yellow-400">
+                            <template x-for="i in 5">
+                                <span x-text="i <= Math.round(product.average_rating) ? '★' : '☆'"></span>
+                            </template>
+                        </div>
+                        <span class="ml-2 text-sm text-gray-600" x-text="`${product.average_rating.toFixed(1)} (${product.reviews_count})`"></span>
+                    </div>
+                </div>
+                
+                <div class="mt-4">
+                    <a :href="`/products/${product.id}`" class="text-blue-600 hover:text-blue-800 text-sm font-medium">
+                        Подробнее →
+                    </a>
+                </div>
+            </div>
+        </template>
+    </div>
+
+    <div class="text-center mt-8">
+        <div class="bg-blue-50 rounded-lg p-6 max-w-2xl mx-auto">
+            <h3 class="text-lg font-semibold text-blue-900 mb-2">Возможности системы</h3>
+            <ul class="text-blue-800 space-y-1 text-sm">
+                <li>• Регистрация и аутентификация пользователей</li>
+                <li>• Создание и просмотр отзывов на продукты</li>
+                <li>• Автоматический анализ тональности отзывов</li>
+                <li>• Детальная аналитика по продуктам</li>
+                <li>• Расчет средних рейтингов</li>
+            </ul>
+        </div>
+    </div>
+</div>
+{% endblock %}

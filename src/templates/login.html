@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+
+{% block title %}Вход - Review Analytics{% endblock %}
+
+{% block content %}
+<div x-data="{
+    email: '',
+    password: '',
+    loading: false,
+    async login() {
+        this.loading = true;
+        try {
+            const formData = new FormData();
+            formData.append('username', this.email);
+            formData.append('password', this.password);
+            
+            const response = await fetch('/api/v1/auth/login', {
+                method: 'POST',
+                body: formData
+            });
+            
+            if (response.ok) {
+                const data = await response.json();
+                localStorage.setItem('authToken', data.access_token);
+                window.location.href = '/';
+            } else {
+                alert('Неверный email или пароль');
+            }
+        } catch (error) {
+            alert('Ошибка: ' + error.message);
+        } finally {
+            this.loading = false;
+        }
+    }
+}" class="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
+    <div class="max-w-md w-full space-y-8">
+        <div>
+            <h2 class="mt-6 text-center text-3xl font-extrabold text-gray-900">
+                Вход в аккаунт
+            </h2>
+            <p class="mt-2 text-center text-sm text-gray-600">
+                Или 
+                <a href="/register" class="font-medium text-blue-600 hover:text-blue-500">
+                    зарегистрируйтесь
+                </a>
+            </p>
+        </div>
+        <form class="mt-8 space-y-6" @submit.prevent="login()">
+            <div class="rounded-md shadow-sm -space-y-px">
+                <div>
+                    <label for="email" class="sr-only">Email</label>
+                    <input 
+                        id="email"
+                        name="email"
+                        type="email"
+                        required
+                        x-model="email"
+                        class="appearance-none rounded-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-t-md focus:outline-none focus:ring-blue-500 focus:border-blue-500 focus:z-10 sm:text-sm"
+                        placeholder="Email адрес"
+                    >
+                </div>
+                <div>
+                    <label for="password" class="sr-only">Пароль</label>
+                    <input 
+                        id="password"
+                        name="password"
+                        type="password"
+                        required
+                        x-model="password"
+                        class="appearance-none rounded-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-b-md focus:outline-none focus:ring-blue-500 focus:border-blue-500 focus:z-10 sm:text-sm"
+                        placeholder="Пароль"
+                    >
+                </div>
+            </div>
+
+            <div>
+                <button 
+                    type="submit"
+                    :disabled="loading"
+                    class="group relative w-full flex justify-center py-2 px-4 border border-transparent text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:bg-gray-400"
+                >
+                    <span x-show="!loading">Войти</span>
+                    <span x-show="loading">Вход...</span>
+                </button>
+            </div>
+
+            <div class="text-sm text-center">
+                <p class="text-gray-600">
+                    Тестовые пользователи:
+                </p>
+                <p class="text-gray-500">user1@example.com / password123</p>
+                <p class="text-gray-500">admin@example.com / admin123</p>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

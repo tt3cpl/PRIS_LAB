@@ -1,0 +1,198 @@
+{% extends "base.html" %}
+
+{% block title %}Продукты - Review Analytics{% endblock %}
+
+{% block content %}
+<div x-data="{
+    products: {{ products | tojson }},
+    loading: false,
+    isAdmin: false,
+    showAddForm: false,
+    newProduct: { name: '', description: '' },
+    async init() {
+        // Check if user is admin by trying to access a protected endpoint
+        const token = localStorage.getItem('authToken');
+        if (token) {
+            try {
+                const response = await fetch('/api/v1/auth/me', {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                if (response.ok) {
+                    const user = await response.json();
+                    this.isAdmin = user.is_superuser;
+                }
+            } catch (error) {
+                console.error('Error checking admin status:', error);
+            }
+        }
+    },
+    async editProduct(product) {
+        const newName = prompt('Введите новое название:', product.name);
+        const newDescription = prompt('Введите новое описание:', product.description);
+        
+        if (newName && newDescription) {
+            try {
+                const response = await apiCall(`/api/v1/products/${product.id}`, {
+                    method: 'PUT',
+                    body: JSON.stringify({
+                        name: newName,
+                        description: newDescription
+                    })
+                });
+                
+                if (response.ok) {
+                    const updatedProduct = await response.json();
+                    // Update product in the list
+                    const index = this.products.findIndex(p => p.id === product.id);
+                    if (index !== -1) {
+                        this.products[index] = updatedProduct;
+                    }
+                    alert('Продукт обновлен!');
+                } else {
+                    const error = await response.json();
+                    alert('Ошибка: ' + (error.detail || 'Не удалось обновить продукт'));
+                }
+            } catch (error) {
+                alert('Ошибка: ' + error.message);
+            }
+        }
+    },
+    async deleteProduct(product) {
+        if (confirm(`Вы уверены, что хотите удалить продукт "${product.name}"?`)) {
+            try {
+                const response = await apiCall(`/api/v1/products/${product.id}`, {
+                    method: 'DELETE'
+                });
+                
+                if (response.ok) {
+                    // Remove product from the list
+                    this.products = this.products.filter(p => p.id !== product.id);
+                    alert('Продукт удален!');
+                } else {
+                    const error = await response.json();
+                    alert('Ошибка: ' + (error.detail || 'Не удалось удалить продукт'));
+                }
+            } catch (error) {
+                alert('Ошибка: ' + error.message);
+            }
+        }
+    },
+    async addProduct() {
+        if (!this.newProduct.name || !this.newProduct.description) {
+            alert('Заполните все поля');
+            return;
+        }
+        
+        this.loading = true;
+        try {
+            const response = await apiCall('/api/v1/products/', {
+                method: 'POST',
+                body: JSON.stringify(this.newProduct)
+            });
+            
+            if (response.ok) {
+                const product = await response.json();
+                this.products.push(product);
+                this.newProduct = { name: '', description: '' };
+                this.showAddForm = false;
+                alert('Продукт добавлен!');
+            } else {
+                const error = await response.json();
+                alert('Ошибка: ' + (error.detail || 'Не удалось добавить продукт'));
+            }
+        } catch (error) {
+            alert('Ошибка: ' + error.message);
+        } finally {
+            this.loading = false;
+        }
+    }
+}" class="space-y-6">
+    <div class="text-center">
+        <h2 class="text-3xl font-bold text-gray-900">Наши продукты</h2>
+        <p class="mt-2 text-gray-600">Отзывы и рейтинги от реальных пользователей</p>
+    </div>
+
+    <!-- Add Product Button for Admin -->
+    <div x-show="isAdmin" class="text-right">
+        <button 
+            @click="showAddForm = !showAddForm"
+            class="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700 transition-colors">
+            <span x-show="!showAddForm">+ Добавить продукт</span>
+            <span x-show="showAddForm">Отменить</span>
+        </button>
+    </div>
+
+    <!-- Add Product Form -->
+    <div x-show="showAddForm && isAdmin" class="bg-white rounded-lg shadow p-6">
+        <h3 class="text-lg font-semibold text-gray-900 mb-4">Добавить новый продукт</h3>
+        <div class="space-y-4">
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Название продукта</label>
+                <input 
+                    x-model="newProduct.name"
+                    type="text"
+                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    placeholder="Например: iPhone 15 Pro Max">
+                </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">Описание</label>
+                <textarea 
+                    x-model="newProduct.description"
+                    rows="3"
+                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    placeholder="Подробное описание продукта...">
+                </textarea>
+            </div>
+            <button 
+                @click="addProduct()"
+                :disabled="loading"
+                class="bg-blue-600 text-white px-6 py-2 rounded hover:bg-blue-700 transition-colors disabled:bg-gray-400">
+                <span x-show="!loading">Добавить продукт</span>
+                <span x-show="loading">Добавление...</span>
+            </button>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <template x-for="product in products" :key="product.id">
+            <div class="bg-white rounded-lg shadow p-6 hover:shadow-lg transition-shadow">
+                <div class="flex items-start justify-between mb-4">
+                    <div class="flex-1">
+                        <h3 class="text-lg font-semibold text-gray-900" x-text="product.name"></h3>
+                        <p class="text-gray-600 text-sm mt-1" x-text="product.description"></p>
+                    </div>
+                    <div x-show="isAdmin" class="flex space-x-2">
+                        <button 
+                            @click="editProduct(product)"
+                            class="text-blue-600 hover:text-blue-800 text-sm">
+                            Редактировать
+                        </button>
+                        <button 
+                            @click="deleteProduct(product)"
+                            class="text-red-600 hover:text-red-800 text-sm">
+                            Удалить
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="mt-4 flex items-center justify-between">
+                    <div class="flex items-center">
+                        <div class="flex text-yellow-400">
+                            <template x-for="i in 5">
+                                <span x-text="i <= Math.round(product.average_rating) ? '★' : '☆'"></span>
+                            </template>
+                        </div>
+                        <span class="ml-2 text-sm text-gray-600" x-text="`${product.average_rating.toFixed(1)} (${product.reviews_count})`"></span>
+                    </div>
+                </div>
+                
+                <div class="mt-4">
+                    <a :href="`/products/${product.id}`" class="text-blue-600 hover:text-blue-800 text-sm font-medium">
+                        Подробнее →
+                    </a>
+                </div>
+            </div>
+        </template>
+    </div>
+</div>
+{% endblock %}
